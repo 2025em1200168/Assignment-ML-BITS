@@ -1,0 +1,12 @@
+[build-system]
+requires = ["setuptools==75.6.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "assignment-ml-bits"
+version = "0.1.0"
+description = "Leak-aware customer churn prediction system for the BITS WILP assignment"
+requires-python = ">=3.10"
+
+[tool.setuptools.packages.find]
+where = ["src"]
