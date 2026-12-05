@@ -637,8 +637,8 @@ def generate_report(
             ),
             _p(
                 "<b>Submission check:</b> The clickable repository URL is shown on this title "
-                "page and in Section 6. Publish the local source changes to that public "
-                "repository before submission so the linked code proof matches this report.",
+                "page and in Section 6. Confirm the public repository remains accessible at "
+                "the time of LMS submission.",
                 styles["small"],
             ),
         ]
