@@ -29,6 +29,18 @@ class DataSplits:
     feature_columns: tuple[str, ...]
 
 
+def normalize_numeric_features(
+    frame: pd.DataFrame,
+    columns: list[str],
+) -> pd.DataFrame:
+    """Parse numeric CSV fields, treating whitespace-only values as missing."""
+    normalized = frame.copy()
+    for column in columns:
+        values = normalized[column].astype("string").str.strip().replace("", pd.NA)
+        normalized[column] = pd.to_numeric(values, errors="raise")
+    return normalized
+
+
 def load_dataset(
     path: str | Path,
     target_column: str = TARGET_COLUMN,
@@ -50,9 +62,11 @@ def load_dataset(
             f"found {unknown_labels or 'missing values'}."
         )
     y = labels.map(label_map).astype("int8").rename(target_column)
-    X = data.drop(columns=[target_column])
+    X = data.drop(columns=[target_column]).copy()
     if id_column and id_column in X.columns:
         X = X.drop(columns=[id_column])
+    if "TotalCharges" in X.columns:
+        X = normalize_numeric_features(X, ["TotalCharges"])
     if X.shape[1] == 0:
         raise ValueError("Dataset must contain at least one feature column.")
     if X.columns.duplicated().any():

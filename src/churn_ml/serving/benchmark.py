@@ -12,6 +12,8 @@ from urllib.request import Request, urlopen
 import joblib
 import pandas as pd
 
+from churn_ml.data_pipeline import normalize_numeric_features
+
 
 def benchmark(
     input_path: str | Path,
@@ -30,7 +32,10 @@ def benchmark(
     if data.empty:
         raise ValueError("Benchmark input must contain at least one row.")
 
-    rows = data.loc[:, features].to_dict(orient="records")
+    frame = data.loc[:, features]
+    frame = normalize_numeric_features(frame, artifact["numeric_columns"])
+    frame = frame.astype(object).where(pd.notna(frame), None)
+    rows = frame.to_dict(orient="records")
     warmup_requests = 5
 
     def send_request(record: dict[str, object]) -> None:

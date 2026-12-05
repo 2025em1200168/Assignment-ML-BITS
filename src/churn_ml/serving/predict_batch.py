@@ -8,6 +8,8 @@ from pathlib import Path
 import joblib
 import pandas as pd
 
+from churn_ml.data_pipeline import normalize_numeric_features
+
 
 def predict_batch(
     input_path: str | Path,
@@ -25,6 +27,7 @@ def predict_batch(
         )
 
     frame = source.loc[:, features]
+    frame = normalize_numeric_features(frame, artifact["numeric_columns"])
     probabilities = artifact["model"].predict_proba(frame)[:, 1]
     output = pd.DataFrame()
     id_column = artifact["id_column"]

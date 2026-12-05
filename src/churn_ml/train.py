@@ -84,10 +84,17 @@ def run_training(
         },
     }
 
+    numeric_columns = list(
+        splits.X_train.select_dtypes(include=["number"]).columns
+    )
     artifact = {
         "model": model,
         "threshold": threshold,
         "feature_columns": list(splits.feature_columns),
+        "numeric_columns": numeric_columns,
+        "categorical_columns": [
+            column for column in splits.X_train.columns if column not in numeric_columns
+        ],
         "target_column": TARGET_COLUMN,
         "id_column": ID_COLUMN,
         "random_state": RANDOM_STATE,

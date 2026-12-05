@@ -2,7 +2,7 @@
 
 ## Mini production ML system: customer churn
 
-This repository is a reproducible starter implementation for the BITS Pilani
+This repository contains a reproducible implementation for the BITS Pilani
 WILP ML Model Engineering assignment. It demonstrates a leak-aware churn
 workflow: stratified train/validation/test splits, preprocessing fitted inside
 the training pipeline, class-weighted model training, validation-only
@@ -10,11 +10,6 @@ threshold selection, serialized inference artifacts, batch and REST serving,
 profiling, and a feature-drift report.
 
 **Public repository:** https://github.com/2025em1200168/Assignment-ML-BITS
-
-The code is a scaffold, not a finished academic submission. The student must
-run the experiments, verify the dataset and its terms, interpret the actual
-results, and write original report text. Do not copy fabricated metrics into
-the report.
 
 **Objective:** estimate whether a subscriber will churn, to support
 prioritization of retention outreach. The intended interface supports both
@@ -24,11 +19,13 @@ it is not a causal estimate of intervention impact.
 
 ## 1. Dataset
 
-Use the public IBM Telco Customer Churn sample dataset. Download the CSV from
-IBM's public sample-data repository, verify its source and terms, and place it
-at `data/raw/Telco-Customer-Churn.csv`. The CSV must contain a `Churn` column
-whose labels are `Yes` and `No`. `customerID` is excluded from model features.
-Raw data is intentionally not committed.
+Use IBM's public [Telco Customer Churn dataset](https://github.com/IBM/telco-customer-churn-on-icp4d/tree/master/data),
+download `Telco-Customer-Churn.csv`, and place it at
+`data/raw/Telco-Customer-Churn.csv`. The source repository includes an
+Apache-2.0 license. The CSV must contain a `Churn` column whose labels are
+`Yes` and `No`. `customerID` is excluded from model features. Whitespace-only
+`TotalCharges` values are converted to missing numeric values and imputed by
+the training-fitted median imputer. Raw data is intentionally not committed.
 
 You can use a different open-access churn dataset by supplying its CSV path,
 provided it has a binary `Churn` target column encoded as `Yes`/`No`; document
@@ -36,7 +33,7 @@ the source, license, feature definitions, and any adaptations in your report.
 
 ## 2. Environment
 
-Python 3.10 or later is recommended.
+Python 3.11 or later is required by the pinned dependencies.
 
 ```powershell
 py -3 -m venv .venv
@@ -69,7 +66,7 @@ The training command writes:
 
 These are generated files and are not committed by default.
 
-## 5. Monitoring and reliability
+## 4. Monitoring and reliability
 
 Log request latency, request count, validation failures, server errors, and
 prediction volumes. Investigate persistent p95 latency above the service
@@ -83,7 +80,7 @@ Malformed payloads receive a 422 response, and an unavailable artifact returns
 queue/retry the scoring request or route it to a human-reviewed batch process;
 do not use a default churn score as a silent substitute.
 
-## 6. Inference
+## 5. Inference
 
 ### Batch
 
@@ -118,7 +115,7 @@ feature values are allowed and imputed; unseen categories are ignored by the
 fitted encoder. Invalid schemas receive a clear 422 response. If the artifact
 is missing, readiness and inference return 503.
 
-## 7. Benchmark and drift
+## 6. Benchmark and drift
 
 With the API running and after training:
 
@@ -126,7 +123,12 @@ With the API running and after training:
 python -m churn_ml.serving.benchmark `
   --input data/raw/Telco-Customer-Churn.csv `
   --requests 100 `
-  --url http://127.0.0.1:8000/predict
+  --url http://127.0.0.1:8000/predict `
+  --output reports/api_benchmark.json
+python -m churn_ml.serving.benchmark_batch `
+  --input data/raw/Telco-Customer-Churn.csv `
+  --artifact artifacts/churn_model.joblib `
+  --output reports/batch_benchmark.json
 ```
 
 The benchmark sends one record per HTTP request and reports p50/p95/p99
@@ -148,6 +150,23 @@ numeric features and reference categories for categorical features. PSI >=
 an automatic retraining trigger. Define an operational response and validate
 thresholds against your data before relying on them.
 
+## 7. Generate the consolidated PDF
+
+After training and running the API benchmark, generate the single report:
+
+```powershell
+python -m churn_ml.report `
+  --data data/raw/Telco-Customer-Churn.csv `
+  --metrics reports/test_metrics.json `
+  --benchmark reports/api_benchmark.json `
+  --batch-benchmark reports/batch_benchmark.json `
+  --output reports/MLME_Assignment_2025em1200168_BharathKona_ML_Assignment.pdf
+```
+
+The report includes the actual split/model metrics, system benchmark, data
+checksum, architecture, monitoring plan, source citation, and clickable code
+repository links on the title page and in Section 6.
+
 ## 8. Repository link
 
 **GitHub:** [https://github.com/2025em1200168/Assignment-ML-BITS](https://github.com/2025em1200168/Assignment-ML-BITS)
@@ -155,8 +174,8 @@ thresholds against your data before relying on them.
 Include this clickable link on the PDF title page and again in Section 6, as
 required by the assignment.
 
-## Tests
+## 9. Tests
 
 ```powershell
-python -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```

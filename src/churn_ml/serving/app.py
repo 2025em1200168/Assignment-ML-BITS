@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -64,6 +65,42 @@ def create_app(artifact_path: str | Path = DEFAULT_ARTIFACT_PATH) -> FastAPI:
                         "unexpected_features": extra,
                     },
                 )
+            for column in artifact["numeric_columns"]:
+                value = row[column]
+                if value is None:
+                    continue
+                if isinstance(value, bool) or not isinstance(value, (int, float)):
+                    raise HTTPException(
+                        status_code=422,
+                        detail={
+                            "record_index": index,
+                            "feature": column,
+                            "expected": "finite number or null",
+                        },
+                    )
+                try:
+                    is_finite = math.isfinite(value)
+                except OverflowError:
+                    is_finite = False
+                if not is_finite:
+                    raise HTTPException(
+                        status_code=422,
+                        detail={
+                            "record_index": index,
+                            "feature": column,
+                            "expected": "finite number or null",
+                        },
+                    )
+            for column in artifact["categorical_columns"]:
+                if row[column] is not None and not isinstance(row[column], str):
+                    raise HTTPException(
+                        status_code=422,
+                        detail={
+                            "record_index": index,
+                            "feature": column,
+                            "expected": "string or null",
+                        },
+                    )
         if payload.record_ids is not None and len(payload.record_ids) != len(rows):
             raise HTTPException(
                 status_code=422,
